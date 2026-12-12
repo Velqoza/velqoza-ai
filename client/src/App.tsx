@@ -143,6 +143,14 @@ function CheckoutPage({user}:{user:User|null}){
               <button type="button" disabled={busy!==null} onClick={()=>void pay()} style={{width:'100%',background:'#f1e8ff',color:'#1b1334',border:0,borderRadius:12,padding:'17px 20px',fontSize:16,fontWeight:800,cursor:busy?'wait':'pointer'}}>
                 {busy==='paypal'?'Opening PayPal…':'Pay with PayPal'}
               </button>
+              {data.paymentMode==='live'&&<>
+                <div style={{display:'flex',alignItems:'center',gap:12,color:'#b7aeca',fontSize:13}}>
+                  <span style={{flex:1,borderTop:'1px solid #47375d'}}/>or<span style={{flex:1,borderTop:'1px solid #47375d'}}/>
+                </div>
+                <button type="button" disabled={busy!==null} onClick={()=>void pay()} style={{width:'100%',background:'transparent',color:'#f6edff',border:'1px solid #b69be5',borderRadius:24,padding:'15px 20px',fontSize:16,fontWeight:750,cursor:busy?'wait':'pointer'}}>
+                  Pay by credit or debit card
+                </button>
+              </>}
               {data.paymentMode==='sandbox'&&<>
               <button type="button" disabled={busy!==null} onClick={()=>{setShowCardFields(v=>!v);setError('')}} style={{width:'100%',background:'#242039',color:'#f6edff',border:'1px solid #9273be',borderRadius:12,padding:'17px 20px',fontSize:16,fontWeight:800,cursor:'pointer'}}>
                 {showCardFields?'Hide Credit / Debit Card Form':'Pay with Credit / Debit Card'}
