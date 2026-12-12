@@ -239,7 +239,7 @@ const customSelection=z.object({type:z.literal('custom'),credits:quantity,messag
 })
 const packageSelection=z.object({type:z.literal('package'),packageId:z.enum(['starter','pro','business','agency'])}).strict()
 const packageRequestBody=z.union([packageSelection,customSelection])
-const checkoutRequestBody=z.object({requestId:z.string().uuid(),method:z.enum(['paypal','card','applepay']).optional()}).strict()
+const checkoutRequestBody=z.object({requestId:z.string().uuid(),method:z.enum(['paypal','card','applepay','guest-card']).optional()}).strict()
 const paypalReturnBody=z.object({orderId:z.string().regex(/^[A-Za-z0-9]{8,32}$/)}).strict()
 
 app.get('/api/packages',requireAuth,(req:AuthRequest,res)=>res.json({packages:PACKAGES,customLimits:CUSTOM_LIMITS,unitPricesCents:CUSTOM_UNIT_PRICES_CENTS,checkoutEnabled:checkoutEnabledForUser(isAdmin(req.userId!)),cardFieldsEnabled:cardFieldsEnabledForUser(isAdmin(req.userId!)),paymentMode:paypalMode(),quotasActive:false,currency:'USD'}))
@@ -270,7 +270,8 @@ app.get('/api/packages/requests/:id/checkout-summary',requireAuth,(req:AuthReque
       selection,
       currency:'USD',amountCents:quotedCents,priceChanged:grants.amountCents!==quotedCents,
       credits:grants.credits,messages:grants.messages,edits:grants.edits,generations:grants.generations,
-      checkoutEnabled:checkoutEnabledForUser(isAdmin(req.userId!)),cardFieldsEnabled:cardFieldsEnabledForUser(isAdmin(req.userId!)),paymentMode:paypalMode()
+      checkoutEnabled:checkoutEnabledForUser(isAdmin(req.userId!)),cardFieldsEnabled:cardFieldsEnabledForUser(isAdmin(req.userId!)),paymentMode:paypalMode(),
+      guestCardClientId:paypalMode()==='live'&&checkoutEnabledForUser(isAdmin(req.userId!))?process.env.PAYPAL_CLIENT_ID!.trim():null
     }})
   }catch{return res.status(409).json({error:'This quote cannot be displayed. Create a new request.'})}
 })
@@ -331,6 +332,7 @@ app.post('/api/packages/checkout',requireAuth,rateLimit({windowMs:60*60_000,limi
   const parsed=checkoutRequestBody.safeParse(req.body)
   if(!parsed.success)return res.status(400).json({error:'Invalid package request.'})
   const method=parsed.data.method||'paypal'
+  if(method==='guest-card'&&paypalMode()!=='live')return res.status(503).json({error:'Guest card checkout is not enabled for this environment.'})
   if(method==='card'&&!cardFieldsEnabledForUser(isAdmin(req.userId!)))
     return res.status(503).json({error:'Direct card payments are not enabled for this account.'})
   if(method==='applepay'&&!cardFieldsSandboxEnabled())
@@ -360,7 +362,7 @@ app.post('/api/packages/checkout',requireAuth,rateLimit({windowMs:60*60_000,limi
   }
   try {
     const order=existing?.paypal_order_id
-      ? method!=='paypal'?await resumeCardCheckout(existing.paypal_order_id,paymentId,pricing.amountCents):await resumeCheckout(existing.paypal_order_id,paymentId,pricing.amountCents)
+      ? method==='card'||method==='applepay'?await resumeCardCheckout(existing.paypal_order_id,paymentId,pricing.amountCents):await resumeCheckout(existing.paypal_order_id,paymentId,pricing.amountCents,method==='paypal')
       : await createCheckout(paymentId,pricing.amountCents,selection.type==='custom'?'VELQOZA AI Custom':('VELQOZA AI '+selection.packageId),origin.replace(/\/$/,''),method)
     db.prepare("UPDATE package_payments SET paypal_order_id=?,status='created' WHERE id=? AND status IN ('creating','created')")
       .run(order.orderId,paymentId)

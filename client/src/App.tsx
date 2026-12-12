@@ -3,6 +3,7 @@ import JSZip from 'jszip'
 import { ArrowRight, ArrowUpRight, Sparkles, WandSparkles, Code2, Eye, Layers3, ShieldCheck, Zap, Menu, X, Monitor, Tablet, Smartphone, Maximize, Minimize, Download, Save, FolderOpen, Plus, MessageSquare, Send, LogOut, Trash2, Pencil, ChevronDown, Check, LoaderCircle, Globe2, Rocket, Palette, LayoutTemplate, ExternalLink, Copy, CircleHelp, Plug, PanelLeftClose, PanelLeftOpen, Search, BrainCircuit, Settings2, FileCode2, RotateCcw, FolderTree, UserRound, UserPlus, KeyRound, RefreshCw, UsersRound } from 'lucide-react'
 import { api } from './api'
 import {CardPaymentFields} from './CardPaymentFields'
+import {GuestCardButton} from './GuestCardButton'
 import {WalletPaymentMethods} from './WalletPaymentMethods'
 import {downloadReceiptPdf,type VerifiedReceipt} from './receipt'
 import { translate, isUiLanguage, isRtlLanguage, languageOptions, LANGUAGE_STORAGE_KEY, type UiLanguage } from './i18n'
@@ -143,13 +144,11 @@ function CheckoutPage({user}:{user:User|null}){
               <button type="button" disabled={busy!==null} onClick={()=>void pay()} style={{width:'100%',background:'#f1e8ff',color:'#1b1334',border:0,borderRadius:12,padding:'17px 20px',fontSize:16,fontWeight:800,cursor:busy?'wait':'pointer'}}>
                 {busy==='paypal'?'Opening PayPal…':'Pay with PayPal'}
               </button>
-              {data.paymentMode==='live'&&<>
+              {data.paymentMode==='live'&&data.guestCardClientId&&<>
                 <div style={{display:'flex',alignItems:'center',gap:12,color:'#b7aeca',fontSize:13}}>
                   <span style={{flex:1,borderTop:'1px solid #47375d'}}/>or<span style={{flex:1,borderTop:'1px solid #47375d'}}/>
                 </div>
-                <button type="button" disabled={busy!==null} onClick={()=>void pay()} style={{width:'100%',background:'transparent',color:'#f6edff',border:'1px solid #b69be5',borderRadius:24,padding:'15px 20px',fontSize:16,fontWeight:750,cursor:busy?'wait':'pointer'}}>
-                  Pay by credit or debit card
-                </button>
+                <GuestCardButton clientId={data.guestCardClientId} requestId={data.id}/>
               </>}
               {data.paymentMode==='sandbox'&&<>
               <button type="button" disabled={busy!==null} onClick={()=>{setShowCardFields(v=>!v);setError('')}} style={{width:'100%',background:'#242039',color:'#f6edff',border:'1px solid #9273be',borderRadius:12,padding:'17px 20px',fontSize:16,fontWeight:800,cursor:'pointer'}}>
@@ -167,7 +166,7 @@ function CheckoutPage({user}:{user:User|null}){
                 <span style={{fontSize:13,lineHeight:1.5}}>You switched PayPal test merchant accounts. The old checkout remains saved for review. Create a new test order for the same package. No payment will be made by creating it.</span>
                 <button type="button" disabled={creatingReplacement} onClick={()=>void createNewSandboxOrder()} style={{padding:'12px 16px',border:0,borderRadius:9,fontWeight:800,background:'#c9a9ff',color:'#211230',cursor:'pointer'}}>{creatingReplacement?'Creating new test order…':'Create Fresh Sandbox Order'}</button>
               </div>}
-              <p style={{fontSize:12,color:'#a9a0c1',lineHeight:1.6,margin:0}}>PayPal Checkout may offer debit or credit card payment as a guest. Available payment methods are shown by PayPal.</p>
+              <p style={{fontSize:12,color:'#a9a0c1',lineHeight:1.6,margin:0}}>PayPal hosts the secure card form when guest card payment is available. VELQOZA does not collect your card details.</p>
               {data.paymentMode==='sandbox'&&<p style={{fontSize:12,color:'#d5b9ff',margin:0}}>Sandbox test mode — no real funds.</p>}
             </div>}
          </div>
