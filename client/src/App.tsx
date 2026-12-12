@@ -97,8 +97,7 @@ function CheckoutPage({user}:{user:User|null}){
     try{
       const result=await api.startCheckout(data.id,'paypal')
       if(!result.approvalUrl)throw new Error('No PayPal approval link is available for this order.')
-      if(!result.approvalUrl)throw new Error('PayPal approval link is unavailable for this order.')
-    const url=new URL(result.approvalUrl)
+      const url=new URL(result.approvalUrl)
       if(url.protocol!=='https:'||url.hostname!==(result.paymentMode==='live'?'www.paypal.com':'www.sandbox.paypal.com'))
         throw new Error('Unexpected payment destination.')
       window.location.assign(url.href)
@@ -144,6 +143,7 @@ function CheckoutPage({user}:{user:User|null}){
               <button type="button" disabled={busy!==null} onClick={()=>void pay()} style={{width:'100%',background:'#f1e8ff',color:'#1b1334',border:0,borderRadius:12,padding:'17px 20px',fontSize:16,fontWeight:800,cursor:busy?'wait':'pointer'}}>
                 {busy==='paypal'?'Opening PayPal…':'Pay with PayPal'}
               </button>
+              {data.paymentMode==='sandbox'&&<>
               <button type="button" disabled={busy!==null} onClick={()=>{setShowCardFields(v=>!v);setError('')}} style={{width:'100%',background:'#242039',color:'#f6edff',border:'1px solid #9273be',borderRadius:12,padding:'17px 20px',fontSize:16,fontWeight:800,cursor:'pointer'}}>
                 {showCardFields?'Hide Credit / Debit Card Form':'Pay with Credit / Debit Card'}
               </button>
@@ -152,13 +152,14 @@ function CheckoutPage({user}:{user:User|null}){
                   ?<CardPaymentFields requestId={data.id} amountCents={data.amountCents} paymentMode={data.paymentMode} onOldOrder={()=>setOldSandboxOrder(true)} onSuccess={orderId=>window.location.replace('/purchase-success?order='+encodeURIComponent(orderId))}/>
                   :<p role="status" style={{fontSize:13,color:'#ffceb0'}}>Direct card payments are currently unavailable for this account. You can still pay securely with PayPal. Live Card Fields are enabled only after merchant eligibility and payment verification.</p>
               )}
+              </>}
               {data.paymentMode==='sandbox'&&<WalletPaymentMethods requestId={data.id} amountCents={data.amountCents} onSuccess={orderId=>window.location.replace('/purchase-success?order='+encodeURIComponent(orderId))}/>}
               {oldSandboxOrder&&data.paymentMode==='sandbox'&&<div role="alert" style={{border:'1px solid #f0a9b3',borderRadius:10,padding:14,background:'#2d1a28',display:'grid',gap:10}}>
                 <strong>Previous Sandbox order cannot be reused</strong>
                 <span style={{fontSize:13,lineHeight:1.5}}>You switched PayPal test merchant accounts. The old checkout remains saved for review. Create a new test order for the same package. No payment will be made by creating it.</span>
                 <button type="button" disabled={creatingReplacement} onClick={()=>void createNewSandboxOrder()} style={{padding:'12px 16px',border:0,borderRadius:9,fontWeight:800,background:'#c9a9ff',color:'#211230',cursor:'pointer'}}>{creatingReplacement?'Creating new test order…':'Create Fresh Sandbox Order'}</button>
               </div>}
-              <p style={{fontSize:12,color:'#a9a0c1',lineHeight:1.6,margin:0}}>Card payments are processed in PayPal-hosted secure fields when the merchant account is eligible. VELQOZA never collects your card number or CVV.</p>
+              <p style={{fontSize:12,color:'#a9a0c1',lineHeight:1.6,margin:0}}>PayPal Checkout may offer debit or credit card payment as a guest. Available payment methods are shown by PayPal.</p>
               {data.paymentMode==='sandbox'&&<p style={{fontSize:12,color:'#d5b9ff',margin:0}}>Sandbox test mode — no real funds.</p>}
             </div>}
          </div>

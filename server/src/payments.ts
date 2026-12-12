@@ -258,7 +258,7 @@ export async function createCheckout(paymentId:string,cents:number,description:s
   const result=await paypalRequest('POST','/v2/checkout/orders',{
     intent:'CAPTURE',
     purchase_units:[{reference_id:paymentId,custom_id:paymentId,description:description.slice(0,120),amount:{currency_code:'USD',value:(cents/100).toFixed(2)}}],
-    ...(method==='paypal'?{payment_source:{paypal:{experience_context:{brand_name:'VELQOZA AI',shipping_preference:'NO_SHIPPING',user_action:'PAY_NOW',
+    ...(method==='paypal'?{payment_source:{paypal:{experience_context:{brand_name:'VELQOZA AI',shipping_preference:'NO_SHIPPING',user_action:'PAY_NOW',landing_page:'GUEST_CHECKOUT',
       return_url:returnOrigin+'/?payment=return',cancel_url:returnOrigin+'/?payment=cancel'}}}}
       :{})
   },'create-'+paymentId)
